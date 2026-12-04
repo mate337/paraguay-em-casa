@@ -8,7 +8,8 @@ Site estático (HTML + CSS + JS puro, sem instalar nada). Fluxo: o cliente naveg
 | `index.html` | Estrutura da página |
 | `styles.css` | Visual (cores da marca no topo do arquivo) |
 | `app.js` | Carrinho, checkout, planilha e WhatsApp |
-| `config.js` | **O que você edita**: número do WhatsApp, URL da planilha, categorias e produtos |
+| `config.js` | **O que você edita**: número do WhatsApp e URL da planilha |
+| `produtos.js` | Categorias e produtos (imagens em `assets/produtos/`) |
 | `apps-script/Code.gs` | Código que grava os pedidos na planilha |
 | `assets/` | Logos e ícone da ampola (da pasta `00. IDV`) |
 
@@ -31,7 +32,7 @@ Abra `index.html` com duplo clique. (O envio para a planilha só funciona depois
 Em `config.js`, troque `whatsapp: "5500000000000"` pelo número real: só dígitos, com 55 + DDD. Ex.: `5541999998888`.
 
 ## 4. Produtos e categorias
-Tudo em `config.js`. Os produtos atuais são **fictícios**. Cada produto tem:
+Tudo em `produtos.js` (448 produtos reais da pasta do Drive). Cada produto tem:
 `id` (único), `nome`, `categoria` (id da categoria), `preco`, `precoAntigo` (opcional, mostra desconto), `descricao`, `detalhe` (ex.: "Caixa com 30"), `destaque` (true/false) e `imagem` (caminho de uma foto em `assets/`; vazio usa o ícone da marca).
 
 ## 5. Publicar
