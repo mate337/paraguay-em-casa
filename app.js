@@ -60,7 +60,9 @@
     for (const l of linhas.slice(i0 + 1)) {
       const nome = g(l, "nome");
       if (!nome || NAO(g(l, "ativo"))) continue;
-      const catNomeTxt = g(l, "cat").split("|")[0].trim() || "Outros", cid = slug(catNomeTxt) || "outros";
+      let catNomeTxt = g(l, "cat").split("|")[0].trim() || "Outros";
+      if (catNomeTxt === catNomeTxt.toUpperCase()) catNomeTxt = catNomeTxt.charAt(0) + catNomeTxt.slice(1).toLowerCase(); // "PERFUMES ÁRABES" → "Perfumes árabes"
+      const cid = slug(catNomeTxt) || "outros";
       if (!cats.some((c) => c.id === cid)) cats.push({ id: cid, nome: catNomeTxt });
       let id = slug(g(l, "cod") || nome).slice(0, 60) || "produto";
       usados[id] = (usados[id] || 0) + 1;
