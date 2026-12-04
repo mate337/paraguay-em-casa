@@ -10,9 +10,9 @@
   function urlCsv(link) {
     const m = String(link).match(/\/spreadsheets\/d\/(e\/)?([\w-]+)/);
     if (!m || m[1] || /output=csv|format=csv|tqx=out:csv/.test(link)) return [link];
-    const gid = (String(link).match(/[#&?]gid=(\d+)/) || [])[1] || "0";
-    const base = `https://docs.google.com/spreadsheets/d/${m[2]}`;
-    return [`${base}/export?format=csv&gid=${gid}`, `${base}/gviz/tq?tqx=out:csv&gid=${gid}`];
+    const gid = (String(link).match(/[#&?]gid=(\d+)/) || [])[1];
+    const base = `https://docs.google.com/spreadsheets/d/${m[2]}`, g = gid ? `&gid=${gid}` : "";
+    return [`${base}/export?format=csv${g}`, `${base}/gviz/tq?tqx=out:csv${g}`];
   }
   function lerCsv(txt) {
     const linhas = []; let lin = [], campo = "", aspas = false;
@@ -50,17 +50,17 @@
     const cab = linhas[i0].map(slug);
     const col = (...nomes) => cab.findIndex((c) => nomes.includes(c));
     const ix = {
-      nome: col("nome", "produto"), cat: col("categoria"), preco: col("preco", "valor"),
-      antigo: col("preco-antigo", "preco-de", "de"), marca: col("marca", "detalhe"),
-      desc: col("descricao"), img: col("imagem", "foto", "imagem-link", "link-da-foto"),
-      dest: col("destaque"), ativo: col("mostrar", "ativo", "mostrar-no-site"), cod: col("codigo", "id"),
+      nome: col("nome", "produto"), cat: col("categoria", "categorias"), preco: col("preco", "valor", "preco-brl"),
+      antigo: col("preco-antigo", "preco-de", "de", "preco-anterior", "preco-anterior-brl"), marca: col("marca", "marcas", "detalhe"),
+      desc: col("descricao"), img: col("imagem", "foto", "imagem-link", "link-da-foto", "imagens-urls", "imagens", "imagem-url"),
+      dest: col("destaque"), ativo: col("mostrar", "ativo", "mostrar-no-site"), cod: col("codigo", "id", "id-produto"),
     };
     const g = (l, k) => (ix[k] >= 0 ? String(l[ix[k]] ?? "").trim() : "");
     const cats = [], prods = [], usados = {};
     for (const l of linhas.slice(i0 + 1)) {
       const nome = g(l, "nome");
       if (!nome || NAO(g(l, "ativo"))) continue;
-      const catNomeTxt = g(l, "cat") || "Outros", cid = slug(catNomeTxt) || "outros";
+      const catNomeTxt = g(l, "cat").split("|")[0].trim() || "Outros", cid = slug(catNomeTxt) || "outros";
       if (!cats.some((c) => c.id === cid)) cats.push({ id: cid, nome: catNomeTxt });
       let id = slug(g(l, "cod") || nome).slice(0, 60) || "produto";
       usados[id] = (usados[id] || 0) + 1;
@@ -68,7 +68,7 @@
       const preco = numero(g(l, "preco")), antigo = numero(g(l, "antigo"));
       prods.push({
         id, nome, categoria: cid, preco, precoAntigo: antigo > preco ? antigo : undefined,
-        descricao: g(l, "desc"), detalhe: g(l, "marca"), imagem: linkImagem(g(l, "img")), destaque: SIM(g(l, "dest")),
+        descricao: g(l, "desc"), detalhe: g(l, "marca"), imagem: linkImagem(g(l, "img").split(/\s*[|\n]\s*|\s+(?=https?:)/)[0]), destaque: SIM(g(l, "dest")),
       });
     }
     if (!prods.length) throw new Error("Planilha sem produtos");
