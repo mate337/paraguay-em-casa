@@ -8,7 +8,7 @@ window.CONFIG = {
 
   // URL do Web App do Google Apps Script (veja LEIA-ME.md, passo 2).
   // Deixe vazio ("") para pular o salvamento na planilha.
-  sheetsUrl: "",
+  sheetsUrl: "https://script.google.com/macros/s/AKfycbzqucvlXGDi9Fj_i-Fo_OjXEgL-pQXs_-jR3TuzN_5qoUgaqenfO9RhobvNcc77btIxzA/exec",
 
   /* ---------- PRODUTOS PELA PLANILHA DO GOOGLE ----------
      Cole aqui o link da planilha de produtos (veja LEIA-ME, "Produtos pela planilha").
