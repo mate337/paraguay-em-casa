@@ -6,7 +6,8 @@
   const catNome = (id) => (CATS.find((c) => c.id === id) || {}).nome || "";
   const prod = (id) => PRODS.find((p) => p.id === id);
 
-  let filtro = "todos", termo = "";
+  let filtro = "todos", termo = "", limite = 24;
+  const PASSO = 24;
   let carrinho = {};
   try { carrinho = JSON.parse(localStorage.getItem("pec_carrinho") || "{}"); } catch (e) {}
   for (const id in carrinho) if (!prod(id)) delete carrinho[id];
@@ -29,11 +30,13 @@
     const t = termo.trim().toLowerCase();
     const lista = PRODS.filter((p) =>
       (filtro === "todos" || (filtro === "destaques" ? p.destaque : p.categoria === filtro)) &&
-      (!t || (p.nome + " " + p.descricao + " " + catNome(p.categoria)).toLowerCase().includes(t))
+      (!t || (p.nome + " " + p.descricao + " " + (p.detalhe || "") + " " + catNome(p.categoria)).toLowerCase().includes(t))
     );
     $("#tituloLista").textContent = t ? `Resultados para “${termo}”` : filtro === "todos" ? "Todos os produtos" : filtro === "destaques" ? "Destaques" : catNome(filtro);
     $("#vazio").hidden = lista.length > 0;
-    $("#grid").innerHTML = lista.map((p) => {
+    $("#btnMais").hidden = lista.length <= limite;
+    $("#btnMais").textContent = `Ver mais produtos (${lista.length - limite} restantes)`;
+    $("#grid").innerHTML = lista.slice(0, limite).map((p) => {
       const q = carrinho[p.id] || 0;
       return `<article class="card">
         <button class="card-img" data-ver="${p.id}" aria-label="Ver ${esc(p.nome)}">${imagem(p)}${p.precoAntigo ? `<span class="selo">-${Math.round((1 - p.preco / p.precoAntigo) * 100)}%</span>` : ""}</button>
@@ -196,7 +199,8 @@
   }
 
   /* ---------- eventos ---------- */
-  $("#chips").addEventListener("click", (e) => { const c = e.target.closest("[data-cat]"); if (!c) return; filtro = c.dataset.cat; renderChips(); renderGrid(); });
+  $("#chips").addEventListener("click", (e) => { const c = e.target.closest("[data-cat]"); if (!c) return; filtro = c.dataset.cat; limite = PASSO; renderChips(); renderGrid(); });
+  $("#btnMais").onclick = () => { limite += PASSO; renderGrid(); };
   $("#grid").addEventListener("click", (e) => {
     const a = e.target.closest("[data-add]"); if (a) { add(a.dataset.add); bump(); toast("Adicionado ao carrinho"); return; }
     const v = e.target.closest("[data-ver]"); if (v) abrirProduto(v.dataset.ver);
@@ -216,7 +220,7 @@
   $("#passoCheckout").addEventListener("submit", (e) => { e.preventDefault(); enviar(); });
   $("#passoCheckout").elements.telefone.addEventListener("input", (e) => { e.target.value = mascaraTel(e.target.value); });
   $("#btnBusca").onclick = () => { const s = $("#searchBar"); s.hidden = !s.hidden; if (!s.hidden) $("#busca").focus(); };
-  $("#busca").addEventListener("input", (e) => { termo = e.target.value; renderGrid(); if (termo) $("#catalogo").scrollIntoView({ block: "start" }); });
+  $("#busca").addEventListener("input", (e) => { termo = e.target.value; limite = PASSO; renderGrid(); if (termo) $("#catalogo").scrollIntoView({ block: "start" }); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") fecharDrawer(); });
 
   $("#textoTopo").textContent = C.textoTopo || "";
