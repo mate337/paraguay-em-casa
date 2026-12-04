@@ -12,6 +12,36 @@ window.CONFIG = {
 
   moeda: "BRL",
   textoTopo: "Atendimento e finalização do pedido pelo WhatsApp",
+
+  /* ---------- BANNERS DO TOPO (carrossel) ----------
+     Não precisa mexer em código: basta colocar as imagens na pasta
+     assets/banners/ com estes nomes (o site encontra sozinho, até 10):
+        banner1.jpg          → versão computador  (1920 x 640 px)
+        banner1-mobile.jpg   → versão celular     (1080 x 1080 px)
+        banner2.jpg, banner2-mobile.jpg, banner3.jpg ...
+     Aceita .jpg, .webp ou .png. A ordem segue o número.
+     Sem a versão -mobile, o celular mostra a de computador.
+     Para tirar um banner, apague os arquivos dele (e renumere os seguintes).
+     Sem nenhum banner na pasta, volta o topo verde padrão. */
+  bannerTempo: 5, // segundos em cada banner
+
+  // Opcional: para onde cada banner leva ao ser clicado.
+  // Use o id de um atalho/categoria (ex.: "medicube") ou um link completo (https://...).
+  bannerLinks: {
+    1: "medicube",
+    2: "todos-perfumes",
+    3: "skincare",
+  },
+
+  /* ---------- ATALHOS DE CATEGORIAS (faixa abaixo do banner) ----------
+     nome: texto do botão · categorias: ids de produtos.js que ele mostra
+     imagem (opcional): foto do atalho; sem ela, usa a 1ª foto da categoria. */
+  atalhos: [
+    { id: "skincare", nome: "Skincare", categorias: ["skincare"], imagem: "assets/produtos/p0691.webp" },
+    { id: "todos-perfumes", nome: "Perfumes", categorias: ["perfumes-arabes", "perfumes-nicho", "perfumes"], imagem: "assets/produtos/p0459.webp" },
+    { id: "medicube", nome: "Medicube", categorias: ["medicube"], imagem: "assets/produtos/p0409.webp" },
+    { id: "capilar", nome: "Capilar", categorias: ["capilar"], imagem: "assets/produtos/p0381.webp" },
+  ],
 };
 
 /* Categorias e produtos ficam em produtos.js */

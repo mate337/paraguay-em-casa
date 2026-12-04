@@ -33,7 +33,14 @@
   </div>
 
   <main>
-    <section class="hero">
+    <section class="banners" id="banners" aria-roledescription="carrossel" aria-label="Promoções" hidden>
+      <div class="banners-track" id="bannersTrack"></div>
+      <button class="banners-seta ant" id="bannerAnt" aria-label="Banner anterior">‹</button>
+      <button class="banners-seta prox" id="bannerProx" aria-label="Próximo banner">›</button>
+      <div class="banners-dots" id="bannersDots"></div>
+    </section>
+
+    <section class="hero" id="hero" hidden>
       <div class="hero-text">
         <p class="eyebrow">■ Catálogo</p>
         <h1>A importação<br>sem preocupação.</h1>
@@ -43,10 +50,9 @@
       <img class="hero-ampola" src="assets/ampola.svg" alt="" aria-hidden="true">
     </section>
 
-    <section class="steps">
-      <div class="step"><b>01</b><span>Escolha os produtos</span></div>
-      <div class="step"><b>02</b><span>Informe seus dados</span></div>
-      <div class="step"><b>03</b><span>Finalize no WhatsApp</span></div>
+    <section class="atalhos" aria-label="Categorias mais visitadas">
+      <p class="eyebrow">■ Mais visitadas</p>
+      <div class="atalhos-grid" id="atalhos"></div>
     </section>
 
     <section class="catalogo" id="catalogo">

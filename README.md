@@ -35,7 +35,24 @@ Em `config.js`, troque `whatsapp: "5500000000000"` pelo número real: só dígit
 Tudo em `produtos.js` (448 produtos reais da pasta do Drive). Cada produto tem:
 `id` (único), `nome`, `categoria` (id da categoria), `preco`, `precoAntigo` (opcional, mostra desconto), `descricao`, `detalhe` (ex.: "Caixa com 30"), `destaque` (true/false) e `imagem` (caminho de uma foto em `assets/`; vazio usa o ícone da marca).
 
-## 5. Publicar
+## 5. Banners do topo (carrossel)
+Coloque as imagens em `assets/banners/` com estes nomes. O site encontra sozinho (até 10) e passa um por vez a cada 5 segundos:
+
+| Arquivo | Onde aparece | Tamanho |
+|---|---|---|
+| `banner1.jpg` | computador | **1920 x 640 px** (proporção 3:1) |
+| `banner1-mobile.jpg` | celular | **1080 x 1080 px** (quadrado) |
+
+Depois `banner2.jpg` + `banner2-mobile.jpg`, `banner3...` e assim por diante. Aceita `.jpg`, `.webp` ou `.png` (de preferência até 300 KB cada). Deixe textos e produtos longe das bordas (uns 80 px de margem). Sem a versão `-mobile`, o celular usa a de computador.
+
+Pelo GitHub, sem programar: abra a pasta `assets/banners` no repositório, clique **Add file > Upload files**, arraste as imagens e confirme em **Commit changes**. A Vercel publica em cerca de 1 minuto. Para trocar um banner, suba outro com o mesmo nome; para tirar, apague os arquivos dele e renumere os seguintes.
+
+Em `config.js`: `bannerTempo` (segundos) e `bannerLinks` (para onde cada banner leva ao clicar). Os 3 banners atuais são exemplos.
+
+## 6. Atalhos de categorias
+A faixa abaixo do banner vem de `atalhos` em `config.js`: nome, categorias que mostra e foto (opcional).
+
+## 7. Publicar
 Qualquer hospedagem estática serve (Vercel, Netlify, GitHub Pages). Basta enviar a pasta `site` inteira.
 
 ## Pontos marcados como palpite
