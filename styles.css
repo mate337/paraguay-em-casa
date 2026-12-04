@@ -50,11 +50,33 @@ button { font: inherit; cursor: pointer; }
 .btn-arrow.light { background: var(--branco); color: var(--verde); }
 .btn-arrow.light i { background: var(--verde); color: var(--branco); }
 
-/* passos */
-.steps { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--verde); color: var(--branco); }
-.step { padding: 16px 12px; border-right: 1px solid rgba(255,255,255,.14); display: flex; flex-direction: column; gap: 4px; font-size: 13.5px; }
-.step:last-child { border-right: 0; }
-.step b { font-family: var(--mono); color: var(--lima); font-weight: 500; }
+/* banners (carrossel) */
+.banners { position: relative; background: var(--lima); }
+.banners-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; aspect-ratio: 1 / 1; }
+.banners.sem-mobile .banners-track { aspect-ratio: 3 / 1; }
+.banners-track::-webkit-scrollbar { display: none; }
+.banner { flex: 0 0 100%; scroll-snap-align: start; display: block; }
+.banner picture, .banner img { width: 100%; height: 100%; }
+.banner img { object-fit: cover; user-select: none; }
+.banners-dots { position: absolute; left: 0; right: 0; bottom: 12px; display: flex; justify-content: center; gap: 6px; pointer-events: none; }
+.banners-dots button { pointer-events: auto; width: 8px; height: 8px; padding: 0; border-radius: 99px; border: 0; background: rgba(255,255,255,.6); box-shadow: 0 0 0 1px rgba(27,73,59,.25); transition: width .25s, background .25s; }
+.banners-dots button.ativo { width: 24px; background: var(--branco); }
+.banners-seta { display: none; position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 10px; border: 0; background: rgba(255,255,255,.9); color: var(--verde); font-size: 26px; line-height: 1; }
+.banners-seta.ant { left: 16px; } .banners-seta.prox { right: 16px; }
+.banners.unico .banners-seta { display: none !important; }
+
+/* atalhos de categorias */
+.atalhos { background: var(--verde); color: var(--branco); padding: 20px 16px 22px; }
+.atalhos .eyebrow { color: var(--lima); max-width: 1120px; margin-left: auto; margin-right: auto; }
+.atalhos-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; max-width: 1120px; margin: 0 auto; }
+.atalho { position: relative; display: flex; align-items: center; gap: 10px; text-align: left; padding: 8px; border-radius: 12px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06); color: var(--branco); transition: background .2s, border-color .2s; }
+.atalho:hover { background: rgba(255,255,255,.12); border-color: var(--lima); }
+.atalho-img { flex: 0 0 52px; height: 52px; border-radius: 9px; background: var(--branco); overflow: hidden; display: grid; place-items: center; }
+.atalho-img img { width: 100%; height: 100%; object-fit: contain; }
+.atalho-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.atalho-txt b { font-size: 15px; font-weight: 600; }
+.atalho-txt small { font-family: var(--mono); font-size: 11px; color: var(--lima); }
+.atalho i { display: none; }
 
 /* catálogo */
 .catalogo, .faq { max-width: 1120px; margin: 0 auto; padding: 36px 16px; }
@@ -167,7 +189,15 @@ button { font: inherit; cursor: pointer; }
   .header, .search-bar { padding-left: 32px; padding-right: 32px; }
   .hero { padding: 72px 32px; }
   .hero-ampola { width: 340px; right: 4%; bottom: -80px; }
-  .step { padding: 20px 32px; font-size: 15px; }
+  .banners-track, .banners.sem-mobile .banners-track { aspect-ratio: 3 / 1; }
+  .banners.sem-desktop .banners-track { aspect-ratio: 1 / 1; max-height: 640px; }
+  .banners-seta { display: grid; place-items: center; }
+  .atalhos { padding: 28px 32px 32px; }
+  .atalhos-grid { grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .atalho { padding: 10px 14px 10px 10px; }
+  .atalho-img { flex-basis: 64px; height: 64px; }
+  .atalho-txt b { font-size: 17px; }
+  .atalho i { display: grid; place-items: center; margin-left: auto; font-style: normal; width: 32px; height: 32px; border-radius: 8px; background: var(--lima); color: var(--verde); }
   .catalogo, .faq { padding: 56px 32px; }
   .chips { margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; flex-wrap: wrap; }
   .footer { padding-left: 32px; padding-right: 32px; }

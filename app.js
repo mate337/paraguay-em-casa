@@ -4,6 +4,9 @@
   const brl = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: C.moeda || "BRL" });
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const catNome = (id) => (CATS.find((c) => c.id === id) || {}).nome || "";
+  const ATALHOS = (C.atalhos || []).filter((a) => a && a.id && (a.categorias || []).length);
+  const atalho = (id) => ATALHOS.find((a) => a.id === id && !(a.categorias.length === 1 && a.categorias[0] === id));
+  const nomeFiltro = (id) => (atalho(id) || {}).nome || catNome(id);
   const prod = (id) => PRODS.find((p) => p.id === id);
 
   let filtro = "todos", termo = "", limite = 24;
@@ -29,10 +32,10 @@
   function renderGrid() {
     const t = termo.trim().toLowerCase();
     const lista = PRODS.filter((p) =>
-      (filtro === "todos" || (filtro === "destaques" ? p.destaque : p.categoria === filtro)) &&
+      (filtro === "todos" || (filtro === "destaques" ? p.destaque : p.categoria === filtro || (atalho(filtro) || { categorias: [] }).categorias.includes(p.categoria))) &&
       (!t || (p.nome + " " + p.descricao + " " + (p.detalhe || "") + " " + catNome(p.categoria)).toLowerCase().includes(t))
     );
-    $("#tituloLista").textContent = t ? `Resultados para “${termo}”` : filtro === "todos" ? "Todos os produtos" : filtro === "destaques" ? "Destaques" : catNome(filtro);
+    $("#tituloLista").textContent = t ? `Resultados para “${termo}”` : filtro === "todos" ? "Todos os produtos" : filtro === "destaques" ? "Destaques" : nomeFiltro(filtro);
     $("#vazio").hidden = lista.length > 0;
     $("#btnMais").hidden = lista.length <= limite;
     $("#btnMais").textContent = `Ver mais produtos (${lista.length - limite} restantes)`;
@@ -49,6 +52,82 @@
         <button class="btn-add ${q ? "no-carrinho" : ""}" data-add="${p.id}">${q ? `No carrinho (${q}) +` : "Adicionar"}</button>
       </article>`;
     }).join("");
+  }
+
+  function filtrar(id) {
+    filtro = id; termo = ""; limite = PASSO;
+    const b = $("#busca"); if (b) b.value = "";
+    renderChips(); renderGrid();
+    $("#catalogo").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  /* ---------- atalhos de categorias ---------- */
+  function renderAtalhos() {
+    const box = $("#atalhos");
+    if (!ATALHOS.length) { box.closest(".atalhos").hidden = true; return; }
+    box.innerHTML = ATALHOS.map((a) => {
+      const ps = PRODS.filter((p) => a.categorias.includes(p.categoria));
+      const img = a.imagem || (ps.find((p) => p.imagem) || {}).imagem;
+      return `<button class="atalho" data-atalho="${esc(a.id)}">
+        <span class="atalho-img">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : ""}</span>
+        <span class="atalho-txt"><b>${esc(a.nome)}</b><small>${ps.length} produtos</small></span>
+        <i aria-hidden="true">↗</i>
+      </button>`;
+    }).join("");
+    box.addEventListener("click", (e) => { const b = e.target.closest("[data-atalho]"); if (b) filtrar(b.dataset.atalho); });
+  }
+
+  /* ---------- banners (carrossel) ---------- */
+  const EXTS = ["jpg", "webp", "png", "jpeg"];
+  const existe = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(src); i.onerror = () => ok(null); i.src = src; });
+  async function acha(base) {
+    for (const ext of EXTS) { const r = await existe(`assets/banners/${base}.${ext}`); if (r) return r; }
+    return null;
+  }
+  async function iniciarBanners() {
+    const slides = [];
+    for (let n = 1; n <= 10; n++) {
+      const [d, m] = await Promise.all([acha(`banner${n}`), acha(`banner${n}-mobile`)]);
+      if (!d && !m) break;
+      slides.push({ n, desktop: d || m, mobile: m || d, temMobile: !!m, temDesktop: !!d });
+    }
+    if (!slides.length) { $("#hero").hidden = false; return; }
+
+    const sec = $("#banners"), track = $("#bannersTrack"), dots = $("#bannersDots");
+    const links = C.bannerLinks || {};
+    sec.classList.toggle("sem-mobile", slides.some((s) => !s.temMobile));
+    sec.classList.toggle("sem-desktop", slides.some((s) => !s.temDesktop));
+    track.innerHTML = slides.map((s, i) => {
+      const l = links[s.n] || "";
+      const ext = /^https?:\/\//.test(l);
+      const attrs = !l ? "" : ext ? `href="${esc(l)}" target="_blank" rel="noopener"` : `href="#catalogo" data-filtro="${esc(l)}"`;
+      const tag = l ? "a" : "div";
+      return `<${tag} class="banner" ${attrs} role="group" aria-roledescription="slide" aria-label="${i + 1} de ${slides.length}">
+        <picture><source media="(max-width: 719px)" srcset="${esc(s.mobile)}"><img src="${esc(s.desktop)}" alt="Promoção ${i + 1}" ${i ? 'loading="lazy"' : ""} draggable="false"></picture>
+      </${tag}>`;
+    }).join("");
+    dots.innerHTML = slides.length > 1 ? slides.map((_, i) => `<button data-i="${i}" aria-label="Ir para o banner ${i + 1}"></button>`).join("") : "";
+    sec.classList.toggle("unico", slides.length < 2);
+    sec.hidden = false;
+
+    let atual = 0, timer;
+    const tempo = Math.max(2, +C.bannerTempo || 5) * 1000;
+    const reduz = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const ir = (i) => { atual = (i + slides.length) % slides.length; track.scrollTo({ left: atual * track.clientWidth, behavior: reduz ? "auto" : "smooth" }); marca(); };
+    const marca = () => dots.querySelectorAll("button").forEach((b, i) => b.classList.toggle("ativo", i === atual));
+    const parar = () => clearInterval(timer);
+    const tocar = () => { parar(); if (slides.length > 1 && !reduz) timer = setInterval(() => ir(atual + 1), tempo); };
+    let rolT;
+    track.addEventListener("scroll", () => { clearTimeout(rolT); rolT = setTimeout(() => { const i = Math.round(track.scrollLeft / track.clientWidth); if (i !== atual) { atual = i; marca(); } }, 80); }, { passive: true });
+    dots.addEventListener("click", (e) => { const b = e.target.closest("[data-i]"); if (b) { ir(+b.dataset.i); tocar(); } });
+    $("#bannerAnt").onclick = () => { ir(atual - 1); tocar(); };
+    $("#bannerProx").onclick = () => { ir(atual + 1); tocar(); };
+    track.addEventListener("click", (e) => { const a = e.target.closest("[data-filtro]"); if (a) { e.preventDefault(); filtrar(a.dataset.filtro); } });
+    sec.addEventListener("mouseenter", parar); sec.addEventListener("mouseleave", tocar);
+    sec.addEventListener("touchstart", parar, { passive: true }); sec.addEventListener("touchend", tocar, { passive: true });
+    document.addEventListener("visibilitychange", () => (document.hidden ? parar() : tocar()));
+    window.addEventListener("resize", () => track.scrollTo({ left: atual * track.clientWidth }));
+    marca(); tocar();
   }
 
   /* ---------- carrinho ---------- */
@@ -227,5 +306,7 @@
   $("#ano").textContent = new Date().getFullYear();
   $("#footerWa").href = `https://wa.me/${C.whatsapp}`;
   renderChips();
+  renderAtalhos();
   atualizar();
+  iniciarBanners();
 })();
