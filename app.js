@@ -424,6 +424,7 @@
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") fecharDrawer(); });
 
   $("#textoTopo").textContent = C.textoTopo || "";
+  $(".topbar").hidden = !C.textoTopo;
   $("#ano").textContent = new Date().getFullYear();
   $("#footerWa").href = `https://wa.me/${C.whatsapp}`;
   renderChips();
