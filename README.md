@@ -9,7 +9,7 @@ Site estático (HTML + CSS + JS puro, sem instalar nada). Fluxo: o cliente naveg
 | `styles.css` | Visual (cores da marca no topo do arquivo) |
 | `app.js` | Carrinho, checkout, planilha e WhatsApp |
 | `config.js` | **O que você edita**: número do WhatsApp e URL da planilha |
-| `produtos.js` | Categorias e produtos (imagens em `assets/produtos/`) |
+| `produtos.js` | Lista fixa de produtos, usada quando a planilha não está ligada (imagens em `assets/produtos/`) |
 | `apps-script/Code.gs` | Código que grava os pedidos na planilha |
 | `assets/` | Logos e ícone da ampola (da pasta `00. IDV`) |
 
@@ -31,9 +31,31 @@ Abra `index.html` com duplo clique. (O envio para a planilha só funciona depois
 ## 3. Configurar o WhatsApp
 Em `config.js`, troque `whatsapp: "5500000000000"` pelo número real: só dígitos, com 55 + DDD. Ex.: `5541999998888`.
 
-## 4. Produtos e categorias
-Tudo em `produtos.js` (448 produtos reais da pasta do Drive). Cada produto tem:
-`id` (único), `nome`, `categoria` (id da categoria), `preco`, `precoAntigo` (opcional, mostra desconto), `descricao`, `detalhe` (ex.: "Caixa com 30"), `destaque` (true/false) e `imagem` (caminho de uma foto em `assets/`; vazio usa o ícone da marca).
+## 4. Produtos pela planilha do Google (jeito fácil)
+O site lê os produtos direto de uma planilha do Google. Mudou a planilha, o site muda sozinho em 1 a 5 minutos, sem mexer em código.
+
+**Ligar (uma vez só):**
+1. Abra [sheets.new](https://sheets.new) (planilha nova no Google).
+2. **Arquivo > Importar > Fazer upload**, escolha `Produtos - Paraguay em Casa.xlsx` e marque **Substituir planilha**.
+3. Clique **Compartilhar** > em "Acesso geral" escolha **Qualquer pessoa com o link** (Leitor) > **Copiar link**.
+4. Cole o link em `config.js`, no campo `planilhaProdutos` (ou mande o link para o Claude colocar).
+
+**Colunas** (a 1ª linha é o cabeçalho, não renomeie):
+| Coluna | O que pôr |
+|---|---|
+| Nome | obrigatório |
+| Categoria | nome da categoria; categoria nova aparece sozinha no site |
+| Preço | ex.: `189,90` |
+| Preço antigo | opcional; se for maior, mostra o desconto |
+| Marca | aparece embaixo do nome |
+| Descrição | texto ao abrir o produto |
+| Imagem | link da foto: link de imagem, link do Google Drive (arquivo compartilhado com "qualquer pessoa com o link") ou `assets/produtos/...` |
+| Destaque | `sim` coloca no filtro Destaques |
+| Mostrar | `não` esconde o produto sem apagar a linha |
+
+A ordem das linhas é a ordem no site. O site sempre lê a **primeira aba**. Se a planilha não abrir (link errado, não compartilhada), o site usa a lista fixa de `produtos.js`.
+
+Os atalhos de categorias (`atalhos` em `config.js`) usam os nomes das categorias da planilha.
 
 ## 5. Banners do topo (carrossel)
 Coloque as imagens em `assets/banners/` com estes nomes. O site encontra sozinho (até 10) e passa um por vez a cada 5 segundos:

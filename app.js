@@ -1,9 +1,102 @@
-(() => {
-  const C = window.CONFIG, CATS = window.CATEGORIAS, PRODS = window.PRODUTOS;
+(async () => {
+  const C = window.CONFIG;
+  let CATS = window.CATEGORIAS || [], PRODS = window.PRODUTOS || [];
   const $ = (s) => document.querySelector(s);
   const brl = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: C.moeda || "BRL" });
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const slug = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/['’`]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+  /* ---------- produtos vindos da planilha do Google ---------- */
+  function urlCsv(link) {
+    const m = String(link).match(/\/spreadsheets\/d\/(e\/)?([\w-]+)/);
+    if (!m || m[1] || /output=csv|format=csv|tqx=out:csv/.test(link)) return [link];
+    const gid = (String(link).match(/[#&?]gid=(\d+)/) || [])[1];
+    const base = `https://docs.google.com/spreadsheets/d/${m[2]}`, g = gid ? `&gid=${gid}` : "";
+    return [`${base}/export?format=csv${g}`, `${base}/gviz/tq?tqx=out:csv${g}`];
+  }
+  function lerCsv(txt) {
+    const linhas = []; let lin = [], campo = "", aspas = false;
+    txt = txt.replace(/^\uFEFF/, "");
+    for (let i = 0; i < txt.length; i++) {
+      const c = txt[i];
+      if (aspas) { if (c === '"') { if (txt[i + 1] === '"') { campo += '"'; i++; } else aspas = false; } else campo += c; }
+      else if (c === '"') aspas = true;
+      else if (c === ",") { lin.push(campo); campo = ""; }
+      else if (c === "\n" || c === "\r") { if (c === "\r" && txt[i + 1] === "\n") i++; lin.push(campo); linhas.push(lin); lin = []; campo = ""; }
+      else campo += c;
+    }
+    if (campo || lin.length) { lin.push(campo); linhas.push(lin); }
+    return linhas;
+  }
+  function numero(v) {
+    let s = String(v ?? "").replace(/[^\d,.-]/g, "");
+    if (!s) return 0;
+    const dec = Math.max(s.lastIndexOf(","), s.lastIndexOf("."));
+    if (s.includes(",") && s.includes(".")) s = s.slice(0, dec).replace(/[.,]/g, "") + "." + s.slice(dec + 1); // 1.234,56 ou 1,234.56
+    else if (s.includes(",")) s = /^\d{1,3}(,\d{3})+$/.test(s) ? s.replace(/,/g, "") : s.replace(",", ".");   // 189,90
+    else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");                                         // 1.234
+    return +s || 0;
+  }
+  function linkImagem(v) {
+    v = String(v ?? "").trim();
+    const d = v.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:.*&)?id=)([\w-]+)/);
+    return d ? `https://drive.google.com/thumbnail?id=${d[1]}&sz=w800` : v;
+  }
+  const SIM = (v) => /^(s|sim|x|1|true|verdadeiro|yes)$/i.test(String(v ?? "").trim());
+  const NAO = (v) => /^(n|nao|não|0|false|falso|no)$/i.test(String(v ?? "").trim());
+  function montarCatalogo(linhas) {
+    const i0 = linhas.findIndex((l) => l.some((c) => slug(c) === "nome"));
+    if (i0 < 0) throw new Error("Planilha sem a coluna Nome");
+    const cab = linhas[i0].map(slug);
+    const col = (...nomes) => cab.findIndex((c) => nomes.includes(c));
+    const ix = {
+      nome: col("nome", "produto"), cat: col("categoria", "categorias"), preco: col("preco", "valor", "preco-brl"),
+      antigo: col("preco-antigo", "preco-de", "de", "preco-anterior", "preco-anterior-brl"), marca: col("marca", "marcas", "detalhe"),
+      desc: col("descricao"), img: col("imagem", "foto", "imagem-link", "link-da-foto", "imagens-urls", "imagens", "imagem-url"),
+      dest: col("destaque"), ativo: col("mostrar", "ativo", "mostrar-no-site"), cod: col("codigo", "id", "id-produto"),
+    };
+    const g = (l, k) => (ix[k] >= 0 ? String(l[ix[k]] ?? "").trim() : "");
+    const cats = [], prods = [], usados = {};
+    for (const l of linhas.slice(i0 + 1)) {
+      const nome = g(l, "nome");
+      if (!nome || NAO(g(l, "ativo"))) continue;
+      let catNomeTxt = g(l, "cat").split("|")[0].trim() || "Outros";
+      if (catNomeTxt === catNomeTxt.toUpperCase()) catNomeTxt = catNomeTxt.charAt(0) + catNomeTxt.slice(1).toLowerCase(); // "PERFUMES ÁRABES" → "Perfumes árabes"
+      const cid = slug(catNomeTxt) || "outros";
+      if (!cats.some((c) => c.id === cid)) cats.push({ id: cid, nome: catNomeTxt });
+      let id = slug(g(l, "cod") || nome).slice(0, 60) || "produto";
+      usados[id] = (usados[id] || 0) + 1;
+      if (usados[id] > 1) id += "-" + usados[id];
+      const preco = numero(g(l, "preco")), antigo = numero(g(l, "antigo"));
+      prods.push({
+        id, nome, categoria: cid, preco, precoAntigo: antigo > preco ? antigo : undefined,
+        descricao: g(l, "desc"), detalhe: g(l, "marca"), imagem: linkImagem(g(l, "img").split(/\s*[|\n]\s*|\s+(?=https?:)/)[0]), destaque: SIM(g(l, "dest")),
+      });
+    }
+    if (!prods.length) throw new Error("Planilha sem produtos");
+    return { cats, prods };
+  }
+  async function carregarPlanilha() {
+    if (!C.planilhaProdutos) return;
+    $("#grid").innerHTML = `<p class="carregando">Carregando produtos…</p>`;
+    for (const url of urlCsv(C.planilhaProdutos)) {
+      try {
+        const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 10000);
+        const r = await fetch(url, { signal: ctl.signal, cache: "no-store" }); clearTimeout(t);
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        const txt = await r.text();
+        if (/^\s*</.test(txt)) throw new Error("A planilha não está compartilhada");
+        const { cats, prods } = montarCatalogo(lerCsv(txt));
+        CATS = cats; PRODS = prods; return;
+      } catch (e) { console.warn("Planilha de produtos:", url, e); }
+    }
+    console.warn("Usando os produtos de produtos.js (planilha indisponível)");
+  }
+  await carregarPlanilha();
+
   const catNome = (id) => (CATS.find((c) => c.id === id) || {}).nome || "";
+  // atalhos aceitam o id ou o nome da categoria (ex.: "Perfumes árabes")
+  const casaCat = (a, catId) => a.categorias.some((x) => x === catId || slug(x) === catId || slug(x) === slug(catNome(catId)));
   const ATALHOS = (C.atalhos || []).filter((a) => a && a.id && (a.categorias || []).length);
   const atalho = (id) => ATALHOS.find((a) => a.id === id && !(a.categorias.length === 1 && a.categorias[0] === id));
   const nomeFiltro = (id) => (atalho(id) || {}).nome || catNome(id);
@@ -18,7 +111,7 @@
   const salvar = () => { try { localStorage.setItem("pec_carrinho", JSON.stringify(carrinho)); } catch (e) {} };
 
   function imagem(p, classe = "") {
-    if (p.imagem) return `<img class="foto" src="${esc(p.imagem)}" alt="${esc(p.nome)}" loading="lazy">`;
+    if (p.imagem) return `<img class="foto" src="${esc(p.imagem)}" alt="${esc(p.nome)}" loading="lazy" referrerpolicy="no-referrer">`;
     const n = (CATS.findIndex((c) => c.id === p.categoria) % 4) + 1;
     return `<div class="ph-wrap c${n} ${classe}"><img class="ph" src="assets/ampola.svg" alt=""></div>`;
   }
@@ -32,7 +125,7 @@
   function renderGrid() {
     const t = termo.trim().toLowerCase();
     const lista = PRODS.filter((p) =>
-      (filtro === "todos" || (filtro === "destaques" ? p.destaque : p.categoria === filtro || (atalho(filtro) || { categorias: [] }).categorias.includes(p.categoria))) &&
+      (filtro === "todos" || (filtro === "destaques" ? p.destaque : p.categoria === filtro || (atalho(filtro) && casaCat(atalho(filtro), p.categoria)))) &&
       (!t || (p.nome + " " + p.descricao + " " + (p.detalhe || "") + " " + catNome(p.categoria)).toLowerCase().includes(t))
     );
     $("#tituloLista").textContent = t ? `Resultados para “${termo}”` : filtro === "todos" ? "Todos os produtos" : filtro === "destaques" ? "Destaques" : nomeFiltro(filtro);
@@ -66,7 +159,7 @@
     const box = $("#atalhos");
     if (!ATALHOS.length) { box.closest(".atalhos").hidden = true; return; }
     box.innerHTML = ATALHOS.map((a) => {
-      const ps = PRODS.filter((p) => a.categorias.includes(p.categoria));
+      const ps = PRODS.filter((p) => casaCat(a, p.categoria));
       const img = a.imagem || (ps.find((p) => p.imagem) || {}).imagem;
       return `<button class="atalho" data-atalho="${esc(a.id)}">
         <span class="atalho-img">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : ""}</span>
