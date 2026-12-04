@@ -73,9 +73,34 @@
         descricao: g(l, "desc"), detalhe: g(l, "marca"), imagem: linkImagem(g(l, "img").split(/\s*[|\n]\s*|\s+(?=https?:)/)[0]), destaque: SIM(g(l, "dest")),
       });
     }
+    if (ix.preco < 0) throw new Error("Planilha sem a coluna Preço");
     if (!prods.length) throw new Error("Planilha sem produtos");
     return { cats, prods };
   }
+  // aba "Atalhos" (opcional) da mesma planilha: colunas Nome, Categoria, Imagem
+  async function carregarAtalhos() {
+    const m = String(C.planilhaProdutos).match(/\/spreadsheets\/d\/([\w-]+)/);
+    if (!m || m[1] === "e") return;
+    try {
+      const r = await fetch(`https://docs.google.com/spreadsheets/d/${m[1]}/gviz/tq?tqx=out:csv&sheet=Atalhos`, { cache: "no-store" });
+      if (!r.ok) return;
+      const linhas = lerCsv(await r.text());
+      const i0 = linhas.findIndex((l) => l.some((c) => /^categorias?$/.test(slug(c))));
+      if (i0 < 0) return;
+      const cab = linhas[i0].map(slug);
+      if (cab.some((c) => /^(preco|valor|preco-brl)$/.test(c))) return; // é a aba de produtos, não a de atalhos
+      const ci = cab.findIndex((c) => /^categorias?$/.test(c)), ni = cab.findIndex((c) => /^(nome|titulo|texto)$/.test(c)), ii = cab.findIndex((c) => /^(imagem|foto)$/.test(c));
+      const lista = [];
+      for (const l of linhas.slice(i0 + 1)) {
+        const cats = String(l[ci] ?? "").split(/[,;|]/).map((x) => x.trim()).filter(Boolean);
+        if (!cats.length) continue;
+        const nome = String((ni >= 0 && l[ni]) || cats[0]).trim();
+        lista.push({ id: "atalho-" + (slug(nome) || lista.length), nome, categorias: cats, imagem: ii >= 0 ? linkImagem(l[ii]) : "" });
+      }
+      if (lista.length) ATALHOS_PLANILHA = lista;
+    } catch (e) { console.warn("Aba Atalhos:", e); }
+  }
+  let ATALHOS_PLANILHA = null;
   async function carregarPlanilha() {
     if (!C.planilhaProdutos) return;
     $("#grid").innerHTML = `<p class="carregando">Carregando produtos…</p>`;
@@ -87,7 +112,9 @@
         const txt = await r.text();
         if (/^\s*</.test(txt)) throw new Error("A planilha não está compartilhada");
         const { cats, prods } = montarCatalogo(lerCsv(txt));
-        CATS = cats; PRODS = prods; return;
+        CATS = cats; PRODS = prods;
+        await carregarAtalhos();
+        return;
       } catch (e) { console.warn("Planilha de produtos:", url, e); }
     }
     console.warn("Usando os produtos de produtos.js (planilha indisponível)");
@@ -97,7 +124,8 @@
   const catNome = (id) => (CATS.find((c) => c.id === id) || {}).nome || "";
   // atalhos aceitam o id ou o nome da categoria (ex.: "Perfumes árabes")
   const casaCat = (a, catId) => a.categorias.some((x) => x === catId || slug(x) === catId || slug(x) === slug(catNome(catId)));
-  const ATALHOS = (C.atalhos || []).filter((a) => a && a.id && (a.categorias || []).length);
+  // atalhos: aba "Atalhos" da planilha, senão os de config.js; atalho sem produto fica escondido
+  const ATALHOS = (ATALHOS_PLANILHA || C.atalhos || []).filter((a) => a && a.id && (a.categorias || []).length && PRODS.some((p) => casaCat(a, p.categoria)));
   const atalho = (id) => ATALHOS.find((a) => a.id === id && !(a.categorias.length === 1 && a.categorias[0] === id));
   const nomeFiltro = (id) => (atalho(id) || {}).nome || catNome(id);
   const prod = (id) => PRODS.find((p) => p.id === id);
