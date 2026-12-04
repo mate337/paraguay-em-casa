@@ -15,7 +15,7 @@ window.CONFIG = {
      A planilha precisa estar compartilhada como "Qualquer pessoa com o link: Leitor".
      Mudou a planilha → o site atualiza sozinho (pode levar 1 a 5 minutos).
      Deixe vazio ("") para usar a lista fixa de produtos.js. */
-  planilhaProdutos: "",
+  planilhaProdutos: "https://docs.google.com/spreadsheets/d/1fLSL4mAf4tm4J3pVI1D-Kh_fhSwf6B8MxklknVYe4jY/edit?usp=sharing",
 
   moeda: "BRL",
   textoTopo: "Atendimento e finalização do pedido pelo WhatsApp",
