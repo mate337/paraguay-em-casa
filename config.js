@@ -10,6 +10,13 @@ window.CONFIG = {
   // Deixe vazio ("") para pular o salvamento na planilha.
   sheetsUrl: "",
 
+  /* ---------- PRODUTOS PELA PLANILHA DO GOOGLE ----------
+     Cole aqui o link da planilha de produtos (veja LEIA-ME, "Produtos pela planilha").
+     A planilha precisa estar compartilhada como "Qualquer pessoa com o link: Leitor".
+     Mudou a planilha → o site atualiza sozinho (pode levar 1 a 5 minutos).
+     Deixe vazio ("") para usar a lista fixa de produtos.js. */
+  planilhaProdutos: "",
+
   moeda: "BRL",
   textoTopo: "Atendimento e finalização do pedido pelo WhatsApp",
 
@@ -34,13 +41,13 @@ window.CONFIG = {
   },
 
   /* ---------- ATALHOS DE CATEGORIAS (faixa abaixo do banner) ----------
-     nome: texto do botão · categorias: ids de produtos.js que ele mostra
+     nome: texto do botão · categorias: nomes das categorias (iguais aos da planilha)
      imagem (opcional): foto do atalho; sem ela, usa a 1ª foto da categoria. */
   atalhos: [
-    { id: "skincare", nome: "Skincare", categorias: ["skincare"], imagem: "assets/produtos/p0691.webp" },
-    { id: "todos-perfumes", nome: "Perfumes", categorias: ["perfumes-arabes", "perfumes-nicho", "perfumes"], imagem: "assets/produtos/p0459.webp" },
-    { id: "medicube", nome: "Medicube", categorias: ["medicube"], imagem: "assets/produtos/p0409.webp" },
-    { id: "capilar", nome: "Capilar", categorias: ["capilar"], imagem: "assets/produtos/p0381.webp" },
+    { id: "skincare", nome: "Skincare", categorias: ["Skincare"], imagem: "assets/produtos/p0691.webp" },
+    { id: "todos-perfumes", nome: "Perfumes", categorias: ["Perfumes árabes", "Perfumes de nicho", "Perfumes importados"], imagem: "assets/produtos/p0459.webp" },
+    { id: "medicube", nome: "Medicube", categorias: ["Medicube"], imagem: "assets/produtos/p0409.webp" },
+    { id: "capilar", nome: "Capilar", categorias: ["Capilar"], imagem: "assets/produtos/p0381.webp" },
   ],
 };
 

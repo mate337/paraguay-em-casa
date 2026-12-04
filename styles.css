@@ -206,3 +206,6 @@ button { font: inherit; cursor: pointer; }
 .mais-wrap { display: flex; justify-content: center; margin: 24px 0 8px; }
 .btn-mais { border: 1.5px solid var(--verde, #1b493b); background: transparent; color: var(--verde, #1b493b); font: inherit; font-weight: 600; padding: 12px 22px; border-radius: 999px; cursor: pointer; }
 .btn-mais[hidden] { display: none; }
+
+/* aviso enquanto a planilha de produtos carrega */
+.carregando { grid-column: 1 / -1; text-align: center; padding: 48px 0; opacity: .7; }
