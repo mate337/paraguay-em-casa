@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Paraguay em Casa</title>
+  <meta name="description" content="Paraguay em Casa — a importação sem preocupação. Escolha seus produtos e finalize pelo WhatsApp.">
+  <meta name="theme-color" content="#1b493b">
+  <link rel="icon" href="assets/ampola.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="topbar"><span id="textoTopo"></span></div>
+
+  <header class="header">
+    <a href="#" class="logo" aria-label="Paraguay em Casa — início"><img src="assets/logo-branco.svg" alt="Paraguay em Casa"></a>
+    <div class="header-actions">
+      <button class="icon-btn" id="btnBusca" aria-label="Buscar">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      </button>
+      <button class="cart-btn" id="btnCarrinho" aria-label="Abrir carrinho">
+        <span>Carrinho</span>
+        <span class="cart-count" id="cartCount">0</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="search-bar" id="searchBar" hidden>
+    <input type="search" id="busca" placeholder="Buscar produto…" autocomplete="off">
+  </div>
+
+  <main>
+    <section class="hero">
+      <div class="hero-text">
+        <p class="eyebrow">■ Catálogo</p>
+        <h1>A importação<br>sem preocupação.</h1>
+        <p class="hero-sub">Monte seu pedido aqui e finalize com nossa equipe pelo WhatsApp.</p>
+        <a href="#catalogo" class="btn-arrow"><span>Ver produtos</span><i>↗</i></a>
+      </div>
+      <img class="hero-ampola" src="assets/ampola.svg" alt="" aria-hidden="true">
+    </section>
+
+    <section class="steps">
+      <div class="step"><b>01</b><span>Escolha os produtos</span></div>
+      <div class="step"><b>02</b><span>Informe seus dados</span></div>
+      <div class="step"><b>03</b><span>Finalize no WhatsApp</span></div>
+    </section>
+
+    <section class="catalogo" id="catalogo">
+      <div class="section-head">
+        <p class="eyebrow">■ Produtos</p>
+        <h2 id="tituloLista">Todos os produtos</h2>
+      </div>
+      <nav class="chips" id="chips" aria-label="Categorias"></nav>
+      <div class="grid" id="grid"></div>
+      <p class="vazio" id="vazio" hidden>Nenhum produto encontrado.</p>
+    </section>
+
+    <section class="faq">
+      <p class="eyebrow">■ Como funciona</p>
+      <details><summary>Como faço o pedido?</summary><p>Adicione os produtos ao carrinho, clique em “Finalizar pedido”, preencha nome, telefone e cidade. Você será levado ao WhatsApp com o pedido pronto para enviar.</p></details>
+      <details><summary>O pagamento é feito no site?</summary><p>Não. O site apenas monta o pedido. Pagamento, frete e prazo são combinados com nossa equipe no WhatsApp.</p></details>
+      <details><summary>Qual o prazo de entrega?</summary><p>[Texto de exemplo] Informe aqui o prazo médio de envio para cada região.</p></details>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <img src="assets/logo-branco.svg" alt="Paraguay em Casa" class="footer-logo">
+    <p>Pedidos finalizados pelo WhatsApp.</p>
+    <a id="footerWa" class="btn-arrow light" target="_blank" rel="noopener"><span>Falar no WhatsApp</span><i>↗</i></a>
+    <small>© <span id="ano"></span> Paraguay em Casa. Todos os direitos reservados.</small>
+  </footer>
+
+  <!-- barra fixa no celular -->
+  <button class="sticky-cart" id="stickyCart" hidden>
+    <span><b id="stickyQtd">0</b> itens · <b id="stickyTotal">R$ 0,00</b></span>
+    <span>Ver carrinho ↗</span>
+  </button>
+
+  <!-- modal produto -->
+  <div class="overlay" id="overlay" hidden></div>
+  <dialog class="sheet" id="modalProduto"></dialog>
+
+  <!-- carrinho / checkout -->
+  <aside class="drawer" id="drawer" aria-hidden="true">
+    <div class="drawer-head">
+      <h3 id="drawerTitulo">Seu carrinho</h3>
+      <button class="close" id="fecharDrawer" aria-label="Fechar">Fechar ✕</button>
+    </div>
+
+    <div class="drawer-body" id="passoCarrinho">
+      <ul class="cart-list" id="cartList"></ul>
+      <p class="vazio" id="cartVazio">Seu carrinho está vazio.</p>
+    </div>
+
+    <form class="drawer-body" id="passoCheckout" hidden novalidate>
+      <label>Nome completo<input name="nome" required autocomplete="name" placeholder="Seu nome"></label>
+      <label>Telefone / WhatsApp<input name="telefone" required inputmode="tel" autocomplete="tel" placeholder="(00) 00000-0000"></label>
+      <label>Cidade / UF<input name="cidade" required autocomplete="address-level2" placeholder="Ex.: Curitiba / PR"></label>
+      <label>Observações <small>(opcional)</small><textarea name="obs" rows="3" placeholder="Algo que devemos saber?"></textarea></label>
+      <p class="form-erro" id="formErro" hidden></p>
+    </form>
+
+    <div class="drawer-foot" id="drawerFoot">
+      <div class="total"><span>Total estimado</span><b id="cartTotal">R$ 0,00</b></div>
+      <button class="btn-primary" id="btnAvancar" disabled>Finalizar pedido ↗</button>
+      <button class="btn-link" id="btnVoltar" hidden>← Voltar ao carrinho</button>
+      <small class="nota">Valores e frete são confirmados no WhatsApp.</small>
+    </div>
+  </aside>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

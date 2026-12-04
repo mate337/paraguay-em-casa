@@ -1,0 +1,227 @@
+(() => {
+  const C = window.CONFIG, CATS = window.CATEGORIAS, PRODS = window.PRODUTOS;
+  const $ = (s) => document.querySelector(s);
+  const brl = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: C.moeda || "BRL" });
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const catNome = (id) => (CATS.find((c) => c.id === id) || {}).nome || "";
+  const prod = (id) => PRODS.find((p) => p.id === id);
+
+  let filtro = "todos", termo = "";
+  let carrinho = {};
+  try { carrinho = JSON.parse(localStorage.getItem("pec_carrinho") || "{}"); } catch (e) {}
+  for (const id in carrinho) if (!prod(id)) delete carrinho[id];
+
+  const salvar = () => { try { localStorage.setItem("pec_carrinho", JSON.stringify(carrinho)); } catch (e) {} };
+
+  function imagem(p, classe = "") {
+    if (p.imagem) return `<img class="foto" src="${esc(p.imagem)}" alt="${esc(p.nome)}" loading="lazy">`;
+    const n = (CATS.findIndex((c) => c.id === p.categoria) % 4) + 1;
+    return `<div class="ph-wrap c${n} ${classe}"><img class="ph" src="assets/ampola.svg" alt=""></div>`;
+  }
+
+  /* ---------- catálogo ---------- */
+  function renderChips() {
+    const itens = [{ id: "todos", nome: "Todos" }, { id: "destaques", nome: "Destaques" }, ...CATS];
+    $("#chips").innerHTML = itens.map((c) => `<button class="chip ${c.id === filtro ? "ativo" : ""}" data-cat="${c.id}">${esc(c.nome)}</button>`).join("");
+  }
+
+  function renderGrid() {
+    const t = termo.trim().toLowerCase();
+    const lista = PRODS.filter((p) =>
+      (filtro === "todos" || (filtro === "destaques" ? p.destaque : p.categoria === filtro)) &&
+      (!t || (p.nome + " " + p.descricao + " " + catNome(p.categoria)).toLowerCase().includes(t))
+    );
+    $("#tituloLista").textContent = t ? `Resultados para “${termo}”` : filtro === "todos" ? "Todos os produtos" : filtro === "destaques" ? "Destaques" : catNome(filtro);
+    $("#vazio").hidden = lista.length > 0;
+    $("#grid").innerHTML = lista.map((p) => {
+      const q = carrinho[p.id] || 0;
+      return `<article class="card">
+        <button class="card-img" data-ver="${p.id}" aria-label="Ver ${esc(p.nome)}">${imagem(p)}${p.precoAntigo ? `<span class="selo">-${Math.round((1 - p.preco / p.precoAntigo) * 100)}%</span>` : ""}</button>
+        <div class="card-body">
+          <span class="card-cat">${esc(catNome(p.categoria))}</span>
+          <h3 class="card-nome">${esc(p.nome)}</h3>
+          <span class="card-det">${esc(p.detalhe || "")}</span>
+          <div class="precos"><span class="preco">${brl(p.preco)}</span>${p.precoAntigo ? `<span class="preco-antigo">${brl(p.precoAntigo)}</span>` : ""}</div>
+        </div>
+        <button class="btn-add ${q ? "no-carrinho" : ""}" data-add="${p.id}">${q ? `No carrinho (${q}) +` : "Adicionar"}</button>
+      </article>`;
+    }).join("");
+  }
+
+  /* ---------- carrinho ---------- */
+  const itens = () => Object.entries(carrinho).map(([id, q]) => ({ p: prod(id), q }));
+  const total = () => itens().reduce((s, i) => s + i.p.preco * i.q, 0);
+  const qtdTotal = () => itens().reduce((s, i) => s + i.q, 0);
+
+  function add(id, n = 1) {
+    carrinho[id] = Math.max(0, (carrinho[id] || 0) + n);
+    if (!carrinho[id]) delete carrinho[id];
+    salvar(); atualizar();
+  }
+
+  function atualizar() {
+    const q = qtdTotal();
+    $("#cartCount").textContent = q;
+    $("#stickyQtd").textContent = q;
+    $("#stickyTotal").textContent = brl(total());
+    $("#stickyCart").hidden = q === 0 || $("#drawer").classList.contains("aberto");
+    $("#cartTotal").textContent = brl(total());
+    $("#cartVazio").hidden = q > 0;
+    if (passo === "carrinho") $("#btnAvancar").disabled = q === 0;
+    $("#cartList").innerHTML = itens().map(({ p, q }) => `<li class="cart-item">
+      <div class="cart-thumb">${imagem(p)}</div>
+      <div><h4>${esc(p.nome)}</h4><div class="sub">${brl(p.preco)} · ${esc(p.detalhe || "")}</div></div>
+      <div class="dir">
+        <div class="qtd"><button data-menos="${p.id}" aria-label="Diminuir">−</button><span>${q}</span><button data-mais="${p.id}" aria-label="Aumentar">+</button></div>
+        <button class="remover" data-rem="${p.id}">Remover</button>
+      </div></li>`).join("");
+    renderGrid();
+  }
+
+  function bump() { const b = $("#btnCarrinho"); b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump"); }
+  let toastT;
+  function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 1800); }
+
+  /* ---------- modal produto ---------- */
+  const modal = $("#modalProduto");
+  function abrirProduto(id) {
+    const p = prod(id); let q = 1;
+    modal.innerHTML = `<button class="close" data-fechar>Fechar ✕</button>
+      <div class="card-img">${imagem(p)}</div>
+      <div class="sheet-body">
+        <span class="card-cat">${esc(catNome(p.categoria))}</span>
+        <h3>${esc(p.nome)}</h3>
+        <p>${esc(p.detalhe || "")}</p>
+        <p>${esc(p.descricao || "")}</p>
+        <div class="precos"><span class="preco">${brl(p.preco)}</span>${p.precoAntigo ? `<span class="preco-antigo">${brl(p.precoAntigo)}</span>` : ""}</div>
+        <div class="qtd-row">
+          <div class="qtd"><button data-q="-1">−</button><span id="mq">1</span><button data-q="1">+</button></div>
+          <button class="btn-primary" style="flex:1" data-confirmar>Adicionar ao carrinho</button>
+        </div>
+      </div>`;
+    modal.onclick = (e) => {
+      if (e.target === modal || e.target.closest("[data-fechar]")) return modal.close();
+      const d = e.target.closest("[data-q]");
+      if (d) { q = Math.max(1, q + +d.dataset.q); modal.querySelector("#mq").textContent = q; }
+      if (e.target.closest("[data-confirmar]")) { add(p.id, q); bump(); toast("Adicionado ao carrinho"); modal.close(); }
+    };
+    modal.showModal();
+  }
+
+  /* ---------- drawer / checkout ---------- */
+  let passo = "carrinho";
+  function abrirDrawer() { setPasso("carrinho"); $("#drawer").classList.add("aberto"); $("#drawer").setAttribute("aria-hidden", "false"); $("#overlay").hidden = false; document.body.style.overflow = "hidden"; atualizar(); }
+  function fecharDrawer() { $("#drawer").classList.remove("aberto"); $("#drawer").setAttribute("aria-hidden", "true"); $("#overlay").hidden = true; document.body.style.overflow = ""; atualizar(); }
+  function setPasso(s) {
+    passo = s;
+    const co = s === "checkout";
+    $("#passoCarrinho").hidden = co;
+    $("#passoCheckout").hidden = !co;
+    $("#btnVoltar").hidden = !co;
+    $("#drawerTitulo").textContent = co ? "Seus dados" : "Seu carrinho";
+    const b = $("#btnAvancar");
+    b.textContent = co ? "Enviar pedido no WhatsApp ↗" : "Finalizar pedido ↗";
+    b.classList.toggle("wa", co);
+    b.disabled = !co && qtdTotal() === 0;
+    $("#formErro").hidden = true;
+  }
+
+  function mascaraTel(v) {
+    const d = v.replace(/\D/g, "").slice(0, 11);
+    if (d.length <= 2) return d.length ? `(${d}` : "";
+    if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
+    if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+    return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+  }
+
+  function idPedido() {
+    const d = new Date(), z = (n) => String(n).padStart(2, "0");
+    return `PY${String(d.getFullYear()).slice(2)}${z(d.getMonth() + 1)}${z(d.getDate())}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+  }
+
+  async function enviar() {
+    const f = $("#passoCheckout");
+    const dados = Object.fromEntries(new FormData(f));
+    let ok = true;
+    for (const n of ["nome", "telefone", "cidade"]) {
+      const inp = f.elements[n];
+      const val = (dados[n] || "").trim();
+      const bad = !val || (n === "telefone" && val.replace(/\D/g, "").length < 10);
+      inp.classList.toggle("invalido", bad);
+      if (bad) ok = false;
+    }
+    if (!ok) { $("#formErro").textContent = "Preencha nome, telefone (com DDD) e cidade."; $("#formErro").hidden = false; return; }
+
+    const pedido = {
+      id: idPedido(),
+      data: new Date().toISOString(),
+      nome: dados.nome.trim(), telefone: dados.telefone.trim(), cidade: dados.cidade.trim(), obs: (dados.obs || "").trim(),
+      itens: itens().map(({ p, q }) => ({ id: p.id, nome: p.nome, qtd: q, preco: p.preco, subtotal: +(p.preco * q).toFixed(2) })),
+      total: +total().toFixed(2),
+    };
+
+    const btn = $("#btnAvancar"); btn.disabled = true; btn.textContent = "Registrando pedido…";
+
+    // 1) salva na planilha (não bloqueia o cliente se falhar)
+    if (C.sheetsUrl) {
+      try {
+        await Promise.race([
+          fetch(C.sheetsUrl, { method: "POST", mode: "no-cors", keepalive: true, headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(pedido) }),
+          new Promise((r) => setTimeout(r, 3000)),
+        ]);
+      } catch (e) { console.warn("Falha ao salvar na planilha", e); }
+    }
+
+    // 2) abre o WhatsApp com a mensagem
+    const linhas = [
+      `*Novo pedido — Paraguay em Casa*`,
+      `Pedido: ${pedido.id}`,
+      ``,
+      ...pedido.itens.map((i) => `• ${i.qtd}x ${i.nome} — ${brl(i.subtotal)}`),
+      ``,
+      `*Total estimado: ${brl(pedido.total)}*`,
+      ``,
+      `Nome: ${pedido.nome}`,
+      `Telefone: ${pedido.telefone}`,
+      `Cidade: ${pedido.cidade}`,
+      pedido.obs ? `Obs.: ${pedido.obs}` : "",
+    ].filter((l, i, a) => !(l === "" && a[i - 1] === ""));
+    const url = `https://wa.me/${C.whatsapp}?text=${encodeURIComponent(linhas.join("\n").trim())}`;
+
+    carrinho = {}; salvar();
+    f.reset();
+    setPasso("carrinho"); fecharDrawer();
+    toast("Pedido registrado! Abrindo WhatsApp…");
+    window.location.href = url;
+  }
+
+  /* ---------- eventos ---------- */
+  $("#chips").addEventListener("click", (e) => { const c = e.target.closest("[data-cat]"); if (!c) return; filtro = c.dataset.cat; renderChips(); renderGrid(); });
+  $("#grid").addEventListener("click", (e) => {
+    const a = e.target.closest("[data-add]"); if (a) { add(a.dataset.add); bump(); toast("Adicionado ao carrinho"); return; }
+    const v = e.target.closest("[data-ver]"); if (v) abrirProduto(v.dataset.ver);
+  });
+  $("#cartList").addEventListener("click", (e) => {
+    const t = e.target.closest("button"); if (!t) return;
+    if (t.dataset.mais) add(t.dataset.mais, 1);
+    if (t.dataset.menos) add(t.dataset.menos, -1);
+    if (t.dataset.rem) add(t.dataset.rem, -Infinity);
+  });
+  $("#btnCarrinho").onclick = abrirDrawer;
+  $("#stickyCart").onclick = abrirDrawer;
+  $("#fecharDrawer").onclick = fecharDrawer;
+  $("#overlay").onclick = fecharDrawer;
+  $("#btnVoltar").onclick = () => setPasso("carrinho");
+  $("#btnAvancar").onclick = () => (passo === "carrinho" ? (setPasso("checkout"), $("#passoCheckout").elements.nome.focus()) : enviar());
+  $("#passoCheckout").addEventListener("submit", (e) => { e.preventDefault(); enviar(); });
+  $("#passoCheckout").elements.telefone.addEventListener("input", (e) => { e.target.value = mascaraTel(e.target.value); });
+  $("#btnBusca").onclick = () => { const s = $("#searchBar"); s.hidden = !s.hidden; if (!s.hidden) $("#busca").focus(); };
+  $("#busca").addEventListener("input", (e) => { termo = e.target.value; renderGrid(); if (termo) $("#catalogo").scrollIntoView({ block: "start" }); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") fecharDrawer(); });
+
+  $("#textoTopo").textContent = C.textoTopo || "";
+  $("#ano").textContent = new Date().getFullYear();
+  $("#footerWa").href = `https://wa.me/${C.whatsapp}`;
+  renderChips();
+  atualizar();
+})();
