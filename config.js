@@ -18,7 +18,7 @@ window.CONFIG = {
   planilhaProdutos: "https://docs.google.com/spreadsheets/d/1fLSL4mAf4tm4J3pVI1D-Kh_fhSwf6B8MxklknVYe4jY/edit?usp=sharing",
 
   moeda: "BRL",
-  textoTopo: "Atendimento e finalização do pedido pelo WhatsApp",
+  textoTopo: "", // texto da faixa verde no topo; vazio = sem faixa
 
   /* ---------- BANNERS DO TOPO (carrossel) ----------
      Não precisa mexer em código: basta colocar as imagens na pasta
